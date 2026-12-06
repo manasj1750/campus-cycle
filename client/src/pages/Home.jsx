@@ -105,53 +105,6 @@ const CONDITION_MULTIPLIER = {
   Fair: 0.65
 };
 
-const FALLBACK_SPOTLIGHT_ITEMS = [
-  {
-    _id: "demo-1",
-    title: "Hercules Roadeo A21 Gear Cycle (Recently Serviced)",
-    price: 3200,
-    originalPrice: 7999,
-    category: "Bicycles & Mobility",
-    condition: "Like New",
-    location: "Hostel Block C",
-    seller: { name: "Aarav Sharma" },
-    primaryImage: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=800&q=80"
-  },
-  {
-    _id: "demo-2",
-    title: "HP Victus Gaming Laptop (Ryzen 5, 16GB RAM, RTX 3050)",
-    price: 48000,
-    originalPrice: 72000,
-    category: "Electronics",
-    condition: "Excellent",
-    location: "Tech Campus Block B",
-    seller: { name: "Rohan Patel" },
-    primaryImage: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&q=80"
-  },
-  {
-    _id: "demo-3",
-    title: "Casio fx-991EX Classwiz Scientific Calculator",
-    price: 850,
-    originalPrice: 1600,
-    category: "Electronics",
-    condition: "Like New",
-    location: "Tech Campus Cafeteria",
-    seller: { name: "Rohan Nair" },
-    primaryImage: "https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=800&q=80"
-  },
-  {
-    _id: "demo-4",
-    title: "Engineering Mathematics Sem 3 & 4 (H.K. Dass)",
-    price: 450,
-    originalPrice: 1100,
-    category: "Books & Education",
-    condition: "Good",
-    location: "Central Library Desk",
-    seller: { name: "Pooja Verma" },
-    primaryImage: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=800&q=80"
-  }
-];
-
 export default function Home() {
   const { user, isAuthenticated, login } = useAuth();
   const { toast } = useToast();
@@ -274,8 +227,10 @@ export default function Home() {
   };
 
   // Hero Spotlight Auto-Timer & Interaction
-  const liveSpotlightItems = allProducts.length > 0 ? allProducts.slice(0, 8) : FALLBACK_SPOTLIGHT_ITEMS;
-  const currentSpotlight = liveSpotlightItems[spotlightIndex % liveSpotlightItems.length] || liveSpotlightItems[0];
+  const liveSpotlightItems = allProducts.slice(0, 8);
+  const currentSpotlight = liveSpotlightItems.length > 0
+    ? liveSpotlightItems[spotlightIndex % liveSpotlightItems.length]
+    : null;
 
   useEffect(() => {
     if (heroTab !== "spotlight" || isHeroHovered || liveSpotlightItems.length <= 1) return;
@@ -287,16 +242,18 @@ export default function Home() {
 
   const handlePrevSpotlight = (e) => {
     e?.stopPropagation();
+    if (liveSpotlightItems.length === 0) return;
     setSpotlightIndex((prev) => (prev === 0 ? liveSpotlightItems.length - 1 : prev - 1));
   };
 
   const handleNextSpotlight = (e) => {
     e?.stopPropagation();
+    if (liveSpotlightItems.length === 0) return;
     setSpotlightIndex((prev) => (prev + 1) % liveSpotlightItems.length);
   };
 
   const handleSpotlightClick = () => {
-    if (currentSpotlight?._id && !String(currentSpotlight._id).startsWith("demo")) {
+    if (currentSpotlight?._id) {
       navigate(`/products/${currentSpotlight._id}`);
     } else {
       scrollToSection("marketplace");
@@ -404,7 +361,11 @@ export default function Home() {
                     <div className="text-left">
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider leading-none">Live Campus Deals</p>
                       <p className="text-xs font-black text-slate-900 dark:text-white mt-0.5">
-                        {allProducts.length > 0 ? `${allProducts.length} Listings Active` : `${stats.itemsReused}+ Campus Drops`}
+                        {loadingProducts
+                          ? "Loading Deals..."
+                          : allProducts.length > 0
+                          ? `${allProducts.length} Listings Active`
+                          : "Fresh Drops Soon"}
                       </p>
                     </div>
                   </div>
@@ -446,6 +407,52 @@ export default function Home() {
 
                   {/* TAB 1: SPOTLIGHT */}
                   {heroTab === "spotlight" && (
+                    loadingProducts ? (
+                      <div className="flex flex-col animate-pulse">
+                        <div className="px-4 py-2.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-900/40">
+                          <div className="h-4 w-28 rounded-md bg-slate-200 dark:bg-slate-800" />
+                          <div className="flex items-center gap-1">
+                            <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                            <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                          </div>
+                        </div>
+                        <div className="h-48 sm:h-52 bg-slate-200 dark:bg-slate-800 relative">
+                          <div className="absolute bottom-3 left-3 space-y-1.5">
+                            <div className="h-2.5 w-24 rounded bg-slate-300 dark:bg-slate-700" />
+                            <div className="h-6 w-28 rounded bg-slate-300 dark:bg-slate-700" />
+                          </div>
+                        </div>
+                        <div className="p-4 space-y-3 bg-white dark:bg-slate-900">
+                          <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
+                          <div className="flex justify-between">
+                            <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-800" />
+                            <div className="h-3 w-24 rounded bg-slate-200 dark:bg-slate-800" />
+                          </div>
+                          <div className="flex gap-2 pt-0.5">
+                            <div className="flex-1 h-10 rounded-xl bg-slate-200 dark:bg-slate-800" />
+                            <div className="w-24 h-10 rounded-xl bg-slate-200 dark:bg-slate-800" />
+                          </div>
+                        </div>
+                      </div>
+                    ) : !currentSpotlight ? (
+                      <div className="p-8 text-center flex flex-col items-center justify-center min-h-[300px] bg-white dark:bg-slate-900 space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                          <Tag className="w-6 h-6" />
+                        </div>
+                        <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                          No Active Listings Yet
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
+                          Be the first student on campus to list textbooks, electronics, cycles, or hostel gear!
+                        </p>
+                        <Link
+                          to={isAuthenticated ? "/sell" : "/login"}
+                          className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-all"
+                        >
+                          Post a Listing
+                        </Link>
+                      </div>
+                    ) : (
                     <div className="flex flex-col">
                       {/* Spotlight Subheader */}
                       <div className="px-4 py-2 flex items-center justify-between text-xs border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-900/40">
@@ -594,6 +601,7 @@ export default function Home() {
                         </div>
                       </div>
                     </div>
+                    )
                   )}
 
                   {/* TAB 2: VALUATOR */}
