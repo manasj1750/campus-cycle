@@ -29,10 +29,10 @@ import RatingStars from "../components/RatingStars";
 import EmptyState from "../components/EmptyState";
 import ProfilePhotoUploader from "../components/ProfilePhotoUploader";
 import { formatProductImage, handleImageError } from "../utils/imageUtils";
-import { COLLEGE_DEPARTMENTS } from "./AuthPages";
+import { COLLEGE_DEPARTMENTS, STAFF_DEPARTMENTS, STAFF_DESIGNATIONS } from "./AuthPages";
 
 export default function UserDashboard() {
-  const { user, updateProfile, refreshMe, logout } = useAuth();
+  const { user, isStaff, updateProfile, refreshMe, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -243,9 +243,13 @@ export default function UserDashboard() {
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-black text-slate-900 dark:text-white">{user?.name}</h1>
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                user?.role === "ADMIN" ? "text-purple-800 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800" : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60"
+                user?.role === "ADMIN"
+                  ? "text-purple-800 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800"
+                  : isStaff
+                    ? "text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/60"
+                    : "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60"
               }`}>
-                {user?.role === "ADMIN" ? "Platform Administrator" : "Verified Student"}
+                {user?.role === "ADMIN" ? "Platform Administrator" : isStaff ? "Verified Staff" : "Verified Student"}
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -615,17 +619,17 @@ export default function UserDashboard() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                Department / Course
+                {isStaff ? "Department / Wing" : "Department / Course"}
               </label>
               <select
                 value={settingsForm.department}
                 onChange={(e) => setSettingsForm({ ...settingsForm, department: e.target.value })}
                 className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm font-medium"
               >
-                {settingsForm.department && !COLLEGE_DEPARTMENTS.some((d) => d.value === settingsForm.department) && (
+                {settingsForm.department && !(isStaff ? STAFF_DEPARTMENTS : COLLEGE_DEPARTMENTS).some((d) => d.value === settingsForm.department) && (
                   <option value={settingsForm.department}>{settingsForm.department}</option>
                 )}
-                {COLLEGE_DEPARTMENTS.map((dept) => (
+                {(isStaff ? STAFF_DEPARTMENTS : COLLEGE_DEPARTMENTS).map((dept) => (
                   <option key={dept.value} value={dept.value}>
                     {dept.label}
                   </option>
@@ -635,18 +639,33 @@ export default function UserDashboard() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                Current Year
+                {isStaff ? "Designation / Role" : "Current Year"}
               </label>
               <select
                 value={settingsForm.year}
                 onChange={(e) => setSettingsForm({ ...settingsForm, year: e.target.value })}
                 className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm font-medium"
               >
-                <option value="1st Year">1st Year</option>
-                <option value="2nd Year">2nd Year</option>
-                <option value="3rd Year">3rd Year</option>
-                <option value="4th Year">4th Year</option>
-                <option value="Postgraduate">Postgraduate</option>
+                {isStaff ? (
+                  <>
+                    {settingsForm.year && !STAFF_DESIGNATIONS.some((d) => `Staff • ${d.value}` === settingsForm.year) && (
+                      <option value={settingsForm.year}>{settingsForm.year}</option>
+                    )}
+                    {STAFF_DESIGNATIONS.map((desig) => (
+                      <option key={desig.value} value={`Staff • ${desig.value}`}>
+                        {desig.label}
+                      </option>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                    <option value="Postgraduate">Postgraduate</option>
+                  </>
+                )}
               </select>
             </div>
 

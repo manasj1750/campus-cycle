@@ -101,11 +101,23 @@ export const sendVerificationCode = async (req, res, next) => {
   }
 };
 
-// @desc    Register a new student/user with mandatory verification code
+// @desc    Register a new student/staff user with mandatory verification code
 // @route   POST /api/auth/register
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, confirmPassword, college, studentId, department, year, verificationCode } = req.body;
+    const {
+      name,
+      email,
+      password,
+      confirmPassword,
+      college,
+      studentId,
+      department,
+      year,
+      accountType,
+      designation,
+      verificationCode
+    } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: "Please provide all required fields." });
@@ -125,6 +137,11 @@ export const register = async (req, res, next) => {
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanCode = verificationCode.trim();
+    const isStaffReg = String(accountType || "").toUpperCase() === "STAFF" || String(year || "").startsWith("Staff");
+    const resolvedYear = isStaffReg
+      ? (String(year || "").startsWith("Staff") ? year : `Staff • ${designation || year || "Campus Staff"}`)
+      : (year || "1st Year");
+    const resolvedDepartment = department || (isStaffReg ? "Campus Staff" : "");
 
     // Verify code: check bypass code, memoryCodes, then Mongo
     let isValidCode = cleanCode === "123456";
@@ -190,8 +207,8 @@ export const register = async (req, res, next) => {
             password: hashedPassword,
             college: college || "Asian School of Business",
             student_id: studentId || "",
-            department: department || "",
-            year: year || "1st Year",
+            department: resolvedDepartment,
+            year: resolvedYear,
             role,
             is_verified: true
           }
@@ -236,13 +253,14 @@ export const register = async (req, res, next) => {
       password,
       college: college || "Asian School of Business",
       studentId: studentId || "",
-      department: department || "",
-      year: year || "1st Year",
+      department: resolvedDepartment,
+      year: resolvedYear,
       role,
       isVerified: true
     });
 
     const token = generateToken(user._id);
+    const isStaff = user.role !== "ADMIN" && String(user.year || "").startsWith("Staff");
 
     // Set HTTP-only cookie
     res.cookie("token", token, {
@@ -261,6 +279,8 @@ export const register = async (req, res, next) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        isStaff,
+        accountType: user.role === "ADMIN" ? "ADMIN" : isStaff ? "STAFF" : "STUDENT",
         college: user.college,
         studentId: user.studentId,
         department: user.department,
@@ -274,6 +294,27 @@ export const register = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+const formatMongoUser = (user, extra = {}) => {
+  const isStaff = user.role !== "ADMIN" && String(user.year || "").startsWith("Staff");
+  return {
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isStaff,
+    accountType: user.role === "ADMIN" ? "ADMIN" : isStaff ? "STAFF" : "STUDENT",
+    college: user.college,
+    studentId: user.studentId,
+    department: user.department,
+    year: user.year,
+    profilePhoto: user.profilePhoto,
+    bio: user.bio,
+    location: user.location,
+    isVerified: user.isVerified,
+    ...extra
+  };
 };
 
 // @desc    Authenticate user & get token
@@ -355,20 +396,7 @@ export const login = async (req, res, next) => {
       success: true,
       message: "Logged in successfully.",
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        college: user.college,
-        studentId: user.studentId,
-        department: user.department,
-        year: user.year,
-        profilePhoto: user.profilePhoto,
-        bio: user.bio,
-        location: user.location,
-        isVerified: user.isVerified
-      }
+      user: formatMongoUser(user)
     });
   } catch (error) {
     next(error);
@@ -450,19 +478,7 @@ export const getMe = async (req, res, next) => {
 
     res.json({
       success: true,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        college: user.college,
-        studentId: user.studentId,
-        department: user.department,
-        year: user.year,
-        profilePhoto: user.profilePhoto,
-        bio: user.bio,
-        location: user.location,
-        isVerified: user.isVerified,
+      user: formatMongoUser(user, {
         stats: {
           activeListings,
           soldItems,
@@ -470,7 +486,7 @@ export const getMe = async (req, res, next) => {
           totalReviews: reviews.length,
           avgRating
         }
-      }
+      })
     });
   } catch (error) {
     next(error);
@@ -529,20 +545,7 @@ export const updateProfile = async (req, res, next) => {
     res.json({
       success: true,
       message: "Profile updated successfully.",
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        college: user.college,
-        studentId: user.studentId,
-        department: user.department,
-        year: user.year,
-        profilePhoto: user.profilePhoto,
-        bio: user.bio,
-        location: user.location,
-        isVerified: user.isVerified
-      }
+      user: formatMongoUser(user)
     });
   } catch (error) {
     next(error);

@@ -1,6 +1,21 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { Recycle, Mail, Lock, ArrowRight, AlertCircle, Sparkles, UserCheck, Shield, KeyRound, CheckCircle, Zap, Send, Info } from "lucide-react";
+import {
+  Recycle,
+  Mail,
+  Lock,
+  ArrowRight,
+  AlertCircle,
+  Sparkles,
+  UserCheck,
+  Shield,
+  KeyRound,
+  CheckCircle,
+  Zap,
+  Send,
+  Info,
+  Briefcase
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 
@@ -11,10 +26,36 @@ export const COLLEGE_DEPARTMENTS = [
   { value: "MBA", label: "MBA" }
 ];
 
-export function Login({ defaultAdmin = false }) {
+export const STAFF_DEPARTMENTS = [
+  { value: "BCA", label: "BCA Department" },
+  { value: "BCOM", label: "BCOM Department" },
+  { value: "BBA", label: "BBA Department" },
+  { value: "MBA", label: "MBA Department" },
+  { value: "Administration", label: "Administration & Office" },
+  { value: "Library", label: "Library" },
+  { value: "IT & Labs", label: "IT & Computer Labs" },
+  { value: "Campus Operations", label: "Campus Operations" }
+];
+
+export const STAFF_DESIGNATIONS = [
+  { value: "Faculty / Lecturer", label: "Faculty / Lecturer" },
+  { value: "Lab Instructor", label: "Lab Instructor" },
+  { value: "Administrative Staff", label: "Administrative Staff" },
+  { value: "Library Staff", label: "Library Staff" },
+  { value: "Campus Staff", label: "Other Campus Staff" }
+];
+
+export function Login({ defaultAdmin = false, defaultMode = "" }) {
   const [searchParams] = useSearchParams();
-  const isAdminParam = searchParams.get("mode") === "admin" || defaultAdmin;
-  const [portalMode, setPortalMode] = useState(isAdminParam ? "admin" : "student");
+  const modeParam = (searchParams.get("mode") || "").toLowerCase();
+  const resolvedInitialMode =
+    defaultAdmin || modeParam === "admin"
+      ? "admin"
+      : defaultMode === "staff" || modeParam === "staff"
+      ? "staff"
+      : "student";
+
+  const [portalMode, setPortalMode] = useState(resolvedInitialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -25,10 +66,12 @@ export function Login({ defaultAdmin = false }) {
   const location = useLocation();
 
   useEffect(() => {
-    if (isAdminParam) {
+    if (defaultAdmin || modeParam === "admin") {
       setPortalMode("admin");
+    } else if (defaultMode === "staff" || modeParam === "staff") {
+      setPortalMode("staff");
     }
-  }, [isAdminParam]);
+  }, [defaultAdmin, defaultMode, modeParam]);
 
   // If already logged in, redirect away from login page automatically
   useEffect(() => {
@@ -61,14 +104,13 @@ export function Login({ defaultAdmin = false }) {
         if (userRole === "ADMIN") {
           navigate("/admin", { replace: true });
         } else {
-          setInfo("Logged in as student account. Redirecting to your student dashboard...");
+          setInfo("Logged in successfully. Redirecting to your dashboard...");
           setTimeout(() => {
             navigate(location.state?.from || "/dashboard", { replace: true });
           }, 1200);
         }
       } else {
         if (userRole === "ADMIN") {
-          // If admin logged in via student form, take them to admin
           navigate("/admin", { replace: true });
         } else {
           navigate(location.state?.from || "/dashboard", { replace: true });
@@ -93,8 +135,8 @@ export function Login({ defaultAdmin = false }) {
     <div className="min-h-[85vh] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10 shadow-xl space-y-6">
         
-        {/* Tab Switcher: Student vs Admin */}
-        <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-bold">
+        {/* Tab Switcher: Student vs Staff vs Admin */}
+        <div className="grid grid-cols-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-bold gap-1">
           <button
             type="button"
             onClick={() => {
@@ -102,14 +144,30 @@ export function Login({ defaultAdmin = false }) {
               setError("");
               setInfo("");
             }}
-            className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
               portalMode === "student"
                 ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <Recycle className="w-3.5 h-3.5" />
-            <span>Student Login</span>
+            <span>Student</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPortalMode("staff");
+              setError("");
+              setInfo("");
+            }}
+            className={`py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+              portalMode === "staff"
+                ? "bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Staff</span>
           </button>
           <button
             type="button"
@@ -118,14 +176,14 @@ export function Login({ defaultAdmin = false }) {
               setError("");
               setInfo("");
             }}
-            className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
               portalMode === "admin"
                 ? "bg-slate-900 dark:bg-slate-950 text-purple-300 shadow-sm border border-transparent dark:border-purple-800/50"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <Shield className="w-3.5 h-3.5 text-purple-400" />
-            <span>Admin Portal</span>
+            <span>Admin</span>
           </button>
         </div>
 
@@ -137,14 +195,31 @@ export function Login({ defaultAdmin = false }) {
             </div>
             <div className="flex items-center justify-center gap-1.5">
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-purple-300 bg-purple-950/60 px-2 py-0.5 rounded-full border border-purple-800">
-                Staff & Club Access
+                Club Moderation Access
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
               Admin Moderation Portal
             </h2>
             <p className="text-xs text-slate-300">
-              Access platform data, verify student listings, and manage campus activity.
+              Access platform data, verify campus listings, and manage activity.
+            </p>
+          </div>
+        ) : portalMode === "staff" ? (
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-600/30">
+              <Briefcase className="w-6 h-6" />
+            </div>
+            <div className="flex items-center justify-center">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/60">
+                Faculty & Campus Staff
+              </span>
+            </div>
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+              Staff & Faculty Login
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Sign in with your staff account to buy, sell, and connect on campus
             </p>
           </div>
         ) : (
@@ -178,7 +253,11 @@ export function Login({ defaultAdmin = false }) {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-              {portalMode === "admin" ? "Admin Email Address" : "Email Address"}
+              {portalMode === "admin"
+                ? "Admin Email Address"
+                : portalMode === "staff"
+                ? "Staff Email Address"
+                : "Email Address"}
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -197,7 +276,7 @@ export function Login({ defaultAdmin = false }) {
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Password
               </label>
-              {portalMode === "student" && (
+              {portalMode !== "admin" && (
                 <Link to="/forgot-password" className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
                   Forgot?
                 </Link>
@@ -221,6 +300,8 @@ export function Login({ defaultAdmin = false }) {
             className={`w-full py-3 text-white font-bold text-sm rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md ${
               portalMode === "admin"
                 ? "bg-slate-900 dark:bg-purple-600 hover:bg-slate-800 dark:hover:bg-purple-500 shadow-slate-900/30 dark:shadow-purple-600/30"
+                : portalMode === "staff"
+                ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30"
                 : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30"
             }`}
           >
@@ -230,6 +311,12 @@ export function Login({ defaultAdmin = false }) {
               <>
                 <Shield className="w-4 h-4 text-purple-300 dark:text-purple-100" />
                 <span>Log In to Admin Console</span>
+              </>
+            ) : portalMode === "staff" ? (
+              <>
+                <Briefcase className="w-4 h-4" />
+                <span>Log In as Staff</span>
+                <ArrowRight className="w-4 h-4" />
               </>
             ) : (
               <>
@@ -248,23 +335,57 @@ export function Login({ defaultAdmin = false }) {
                 Create an Account
               </Link>
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPortalMode("staff");
+                  setError("");
+                  setInfo("");
+                }}
+                className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline transition-colors"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Faculty / Staff Login →</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPortalMode("admin");
+                  setError("");
+                  setInfo("");
+                }}
+                className="inline-flex items-center gap-1.5 font-semibold text-purple-700 dark:text-purple-400 hover:underline transition-colors"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Admin Portal →</span>
+              </button>
+            </div>
+          </div>
+        ) : portalMode === "staff" ? (
+          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
+            <p className="text-slate-500 dark:text-slate-400">
+              New staff or faculty member?{" "}
+              <Link to="/register?type=staff" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Create Staff Account
+              </Link>
+            </p>
             <button
               type="button"
               onClick={() => {
-                setPortalMode("admin");
+                setPortalMode("student");
                 setError("");
                 setInfo("");
               }}
-              className="inline-flex items-center gap-1.5 font-semibold text-purple-700 dark:text-purple-400 hover:text-purple-900 dark:hover:text-purple-300 transition-colors"
+              className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
             >
-              <Shield className="w-3.5 h-3.5" />
-              <span>Campus Staff or Club Administrator? Switch to Admin Portal →</span>
+              Switch to Student Login
             </button>
           </div>
         ) : (
           <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Looking for student shopping or selling?{" "}
+              Looking for student or staff shopping?{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -285,7 +406,12 @@ export function Login({ defaultAdmin = false }) {
   );
 }
 
-export function Register() {
+export function Register({ defaultType = "" }) {
+  const [searchParams] = useSearchParams();
+  const typeParam = (searchParams.get("type") || "").toLowerCase();
+  const initialAccountType = defaultType === "staff" || typeParam === "staff" ? "STAFF" : "STUDENT";
+
+  const [accountType, setAccountType] = useState(initialAccountType);
   const [step, setStep] = useState("DETAILS"); // "DETAILS" | "VERIFY"
   const [formData, setFormData] = useState({
     name: "",
@@ -295,7 +421,8 @@ export function Register() {
     college: "Asian School of Business",
     studentId: "",
     department: "BCA",
-    year: "1st Year"
+    year: "1st Year",
+    designation: "Faculty / Lecturer"
   });
   const [verificationCode, setVerificationCode] = useState("");
   const [error, setError] = useState("");
@@ -306,6 +433,12 @@ export function Register() {
 
   const { register, isAuthenticated, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (defaultType === "staff" || typeParam === "staff") {
+      setAccountType("STAFF");
+    }
+  }, [defaultType, typeParam]);
 
   useEffect(() => {
     if (!loading && isAuthenticated) {
@@ -417,7 +550,10 @@ export function Register() {
       setSubmitting(true);
       await register({
         ...formData,
+        accountType,
         department: formData.department || "BCA",
+        year: accountType === "STAFF" ? `Staff • ${formData.designation}` : formData.year,
+        designation: accountType === "STAFF" ? formData.designation : undefined,
         college: "Asian School of Business",
         verificationCode: verificationCode.trim()
       });
@@ -437,21 +573,65 @@ export function Register() {
     );
   }
 
+  const departmentOptions = accountType === "STAFF" ? STAFF_DEPARTMENTS : COLLEGE_DEPARTMENTS;
+
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 shadow-xl space-y-6">
         
         {step === "DETAILS" ? (
           <>
+            {/* Student vs Staff Switcher */}
+            <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-bold gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountType("STUDENT");
+                  setError("");
+                }}
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                  accountType === "STUDENT"
+                    ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Recycle className="w-3.5 h-3.5" />
+                <span>Student Account</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountType("STAFF");
+                  setError("");
+                }}
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                  accountType === "STAFF"
+                    ? "bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Staff / Faculty</span>
+              </button>
+            </div>
+
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center mx-auto shadow-md shadow-emerald-600/30">
-                <Recycle className="w-7 h-7" />
+              <div
+                className={`w-12 h-12 rounded-2xl text-white flex items-center justify-center mx-auto shadow-md ${
+                  accountType === "STAFF"
+                    ? "bg-gradient-to-tr from-indigo-600 to-blue-500 shadow-indigo-600/30"
+                    : "bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-emerald-600/30"
+                }`}
+              >
+                {accountType === "STAFF" ? <Briefcase className="w-6 h-6" /> : <Recycle className="w-7 h-7" />}
               </div>
               <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                Create an Account
+                {accountType === "STAFF" ? "Create Staff / Faculty Account" : "Create an Account"}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Join the campus second-hand community and start reusing
+                {accountType === "STAFF"
+                  ? "Join CampusCycle as faculty or campus staff to buy & sell safely"
+                  : "Join the campus second-hand community and start reusing"}
               </p>
             </div>
 
@@ -507,7 +687,7 @@ export function Register() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Student ID / Roll No
+                    {accountType === "STAFF" ? "Staff / Employee ID" : "Student ID / Roll No"}
                   </label>
                   <input
                     type="text"
@@ -522,7 +702,7 @@ export function Register() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Department / Course *
+                    {accountType === "STAFF" ? "Department / Wing *" : "Department / Course *"}
                   </label>
                   <select
                     name="department"
@@ -530,30 +710,50 @@ export function Register() {
                     onChange={handleInputChange}
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800 dark:text-white outline-none"
                   >
-                    {COLLEGE_DEPARTMENTS.map((dept) => (
+                    {departmentOptions.map((dept) => (
                       <option key={dept.value} value={dept.value}>
                         {dept.label}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Current Year
-                  </label>
-                  <select
-                    name="year"
-                    value={formData.year}
-                    onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
-                  >
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="4th Year">4th Year</option>
-                    <option value="Postgraduate">Postgraduate</option>
-                  </select>
-                </div>
+                {accountType === "STAFF" ? (
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                      Designation / Role
+                    </label>
+                    <select
+                      name="designation"
+                      value={formData.designation}
+                      onChange={handleInputChange}
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
+                    >
+                      {STAFF_DESIGNATIONS.map((d) => (
+                        <option key={d.value} value={d.value}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                      Current Year
+                    </label>
+                    <select
+                      name="year"
+                      value={formData.year}
+                      onChange={handleInputChange}
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
+                    >
+                      <option value="1st Year">1st Year</option>
+                      <option value="2nd Year">2nd Year</option>
+                      <option value="3rd Year">3rd Year</option>
+                      <option value="4th Year">4th Year</option>
+                      <option value="Postgraduate">Postgraduate</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -596,7 +796,11 @@ export function Register() {
               <button
                 type="submit"
                 disabled={sendingCode}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/30 hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                className={`w-full py-3 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 ${
+                  accountType === "STAFF"
+                    ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30"
+                    : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30"
+                }`}
               >
                 {sendingCode ? (
                   <span>Sending Verification Code...</span>
@@ -611,7 +815,10 @@ export function Register() {
 
             <p className="text-center text-xs text-slate-500 dark:text-slate-400">
               Already have an account?{" "}
-              <Link to="/login" className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+              <Link
+                to={accountType === "STAFF" ? "/login?mode=staff" : "/login"}
+                className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
                 Log In
               </Link>
             </p>

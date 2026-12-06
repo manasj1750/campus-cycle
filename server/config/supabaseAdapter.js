@@ -6,6 +6,11 @@
 
 export const formatUser = (u) => {
   if (!u) return null;
+  const role = u.role || "USER";
+  const year = u.year || "3rd Year";
+  const isStaff = role !== "ADMIN" && (u.accountType === "STAFF" || String(year).startsWith("Staff"));
+  const accountType = role === "ADMIN" ? "ADMIN" : isStaff ? "STAFF" : "STUDENT";
+
   return {
     _id: u.id,
     id: u.id,
@@ -14,11 +19,13 @@ export const formatUser = (u) => {
     college: u.college || "Campus Institute of Technology",
     studentId: u.student_id || u.studentId || "",
     department: u.department || "BCA",
-    year: u.year || "3rd Year",
+    year,
     profilePhoto: u.profile_photo || u.profilePhoto || "",
     bio: u.bio || "",
     location: u.location || "Main Campus",
-    role: u.role || "USER",
+    role,
+    isStaff,
+    accountType,
     isVerified: u.is_verified !== undefined ? u.is_verified : true,
     createdAt: u.created_at || u.createdAt,
     updatedAt: u.updated_at || u.updatedAt

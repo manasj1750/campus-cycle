@@ -743,9 +743,13 @@ export default function AdminDashboard() {
                     <div className="flex items-center gap-2">
                       <h4 className="font-bold text-slate-900 dark:text-white text-sm">{u.name}</h4>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                        u.role === "ADMIN" ? "bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800" : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                        u.role === "ADMIN"
+                          ? "bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                          : (u.isStaff || String(u.year || "").startsWith("Staff"))
+                            ? "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                            : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                       }`}>
-                        {u.role}
+                        {u.role === "ADMIN" ? "ADMIN" : (u.isStaff || String(u.year || "").startsWith("Staff")) ? "STAFF" : u.role}
                       </span>
                       {u.isSuspended && (
                         <span className="text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 px-2 py-0.5 rounded-md">

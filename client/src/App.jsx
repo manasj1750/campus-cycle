@@ -64,8 +64,10 @@ export default function App() {
                     
                     {/* Auth Routes */}
                     <Route path="/login" element={<Login />} />
+                    <Route path="/staff/login" element={<Login defaultMode="staff" />} />
                     <Route path="/admin/login" element={<Login defaultAdmin={true} />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/staff/register" element={<Register defaultType="staff" />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password" element={<Login />} />
 

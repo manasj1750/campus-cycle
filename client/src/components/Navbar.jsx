@@ -31,7 +31,7 @@ import { useTheme } from "../context/ThemeContext";
 
 export default function Navbar() {
   const { theme, toggleTheme, isDark } = useTheme();
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isStaff, logout } = useAuth();
   const { wishlist } = useWishlist();
   const { unreadCount, notifications, markAsRead } = useNotifications();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -295,8 +295,14 @@ export default function Navbar() {
                         <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
                           <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{user?.name}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.college || user?.email}</p>
-                          <span className="inline-block mt-1 text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-200/50 dark:border-emerald-800/50">
-                            {user?.role === "ADMIN" ? "Administrator" : "Verified Student"}
+                          <span className={`inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                            user?.role === "ADMIN"
+                              ? "bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200/50 dark:border-purple-800/50"
+                              : isStaff
+                                ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200/50 dark:border-indigo-800/50"
+                                : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-800/50"
+                          }`}>
+                            {user?.role === "ADMIN" ? "Administrator" : isStaff ? "Verified Staff" : "Verified Student"}
                           </span>
                         </div>
                         <Link

@@ -79,6 +79,10 @@ export const AuthProvider = ({ children }) => {
         loading,
         isAuthenticated: !!user,
         isAdmin: user?.role === "ADMIN",
+        isStaff: Boolean(
+          user?.role !== "ADMIN" &&
+          (user?.isStaff || user?.accountType === "STAFF" || String(user?.year || "").startsWith("Staff"))
+        ),
         login,
         register,
         logout,
