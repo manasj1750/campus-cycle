@@ -9,7 +9,7 @@ export default function Pagination({ currentPage = 1, totalPages = 1, onPageChan
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
-        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
@@ -21,7 +21,7 @@ export default function Pagination({ currentPage = 1, totalPages = 1, onPageChan
           className={`w-9 h-9 rounded-xl text-xs font-bold transition-all ${
             currentPage === page
               ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30"
-              : "text-slate-600 hover:bg-slate-100 border border-slate-200"
+              : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700"
           }`}
         >
           {page}
@@ -31,7 +31,7 @@ export default function Pagination({ currentPage = 1, totalPages = 1, onPageChan
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
-        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         <ChevronRight className="w-4 h-4" />
       </button>

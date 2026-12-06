@@ -79,10 +79,10 @@ export function Login({ defaultAdmin = false }) {
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xl space-y-6">
+      <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10 shadow-xl space-y-6">
         
         {/* Tab Switcher: Student vs Admin */}
-        <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl text-xs font-bold">
+        <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-bold">
           <button
             type="button"
             onClick={() => {
@@ -92,8 +92,8 @@ export function Login({ defaultAdmin = false }) {
             }}
             className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
               portalMode === "student"
-                ? "bg-white text-emerald-700 shadow-sm"
-                : "text-slate-500 hover:text-slate-900"
+                ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <Recycle className="w-3.5 h-3.5" />
@@ -108,8 +108,8 @@ export function Login({ defaultAdmin = false }) {
             }}
             className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
               portalMode === "admin"
-                ? "bg-slate-900 text-purple-300 shadow-sm"
-                : "text-slate-500 hover:text-slate-900"
+                ? "bg-slate-900 dark:bg-slate-950 text-purple-300 shadow-sm border border-transparent dark:border-purple-800/50"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             <Shield className="w-3.5 h-3.5 text-purple-400" />
@@ -119,7 +119,7 @@ export function Login({ defaultAdmin = false }) {
 
         {/* Brand / Header */}
         {portalMode === "admin" ? (
-          <div className="text-center space-y-2 bg-gradient-to-b from-slate-900 to-slate-800 text-white p-5 rounded-2xl shadow-inner border border-slate-700">
+          <div className="text-center space-y-2 bg-gradient-to-b from-slate-900 to-slate-800 dark:from-slate-950 dark:to-slate-900 text-white p-5 rounded-2xl shadow-inner border border-slate-700 dark:border-slate-800">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center mx-auto shadow-md shadow-purple-600/30">
               <Shield className="w-6 h-6 text-purple-100" />
             </div>
@@ -140,65 +140,65 @@ export function Login({ defaultAdmin = false }) {
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center mx-auto shadow-md shadow-emerald-600/30">
               <Recycle className="w-7 h-7" />
             </div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               Welcome to CampusCycle
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Log in to buy, sell, message peers, and manage campus listings
             </p>
           </div>
         )}
 
         {error && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+          <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {info && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{info}</span>
           </div>
         )}
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
               {portalMode === "admin" ? "Admin Email Address" : "Email Address"}
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full pl-10 pr-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-800 outline-none"
               />
             </div>
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Password
               </label>
               {portalMode === "student" && (
-                <Link to="/forgot-password" className="text-xs text-emerald-600 hover:underline">
+                <Link to="/forgot-password" className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
                   Forgot?
                 </Link>
               )}
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full pl-10 pr-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-800 outline-none"
               />
             </div>
           </div>
@@ -208,7 +208,7 @@ export function Login({ defaultAdmin = false }) {
             disabled={submitting}
             className={`w-full py-3 text-white font-bold text-sm rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md ${
               portalMode === "admin"
-                ? "bg-slate-900 hover:bg-slate-800 shadow-slate-900/30"
+                ? "bg-slate-900 dark:bg-purple-600 hover:bg-slate-800 dark:hover:bg-purple-500 shadow-slate-900/30 dark:shadow-purple-600/30"
                 : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30"
             }`}
           >
@@ -216,7 +216,7 @@ export function Login({ defaultAdmin = false }) {
               <span>Authenticating...</span>
             ) : portalMode === "admin" ? (
               <>
-                <Shield className="w-4 h-4 text-purple-400" />
+                <Shield className="w-4 h-4 text-purple-300 dark:text-purple-100" />
                 <span>Log In to Admin Console</span>
               </>
             ) : (
@@ -229,10 +229,10 @@ export function Login({ defaultAdmin = false }) {
         </form>
 
         {portalMode === "student" ? (
-          <div className="space-y-3 pt-2 border-t border-slate-100 text-center text-xs">
-            <p className="text-slate-500">
+          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
+            <p className="text-slate-500 dark:text-slate-400">
               New to CampusCycle?{" "}
-              <Link to="/register" className="font-bold text-emerald-600 hover:underline">
+              <Link to="/register" className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
                 Create an Account
               </Link>
             </p>
@@ -243,14 +243,14 @@ export function Login({ defaultAdmin = false }) {
                 setError("");
                 setInfo("");
               }}
-              className="inline-flex items-center gap-1.5 font-semibold text-purple-700 hover:text-purple-900 transition-colors"
+              className="inline-flex items-center gap-1.5 font-semibold text-purple-700 dark:text-purple-400 hover:text-purple-900 dark:hover:text-purple-300 transition-colors"
             >
               <Shield className="w-3.5 h-3.5" />
               <span>Campus Staff or Club Administrator? Switch to Admin Portal →</span>
             </button>
           </div>
         ) : (
-          <div className="space-y-2 pt-2 border-t border-slate-100 text-center text-xs text-slate-500">
+          <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
             <p>
               Looking for student shopping or selling?{" "}
               <button
@@ -260,7 +260,7 @@ export function Login({ defaultAdmin = false }) {
                   setError("");
                   setInfo("");
                 }}
-                className="font-bold text-emerald-600 hover:underline"
+                className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
               >
                 Switch to Student Login
               </button>
@@ -413,7 +413,7 @@ export function Register() {
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-xl w-full bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-xl space-y-6">
+      <div className="max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 shadow-xl space-y-6">
         
         {step === "DETAILS" ? (
           <>
@@ -421,16 +421,16 @@ export function Register() {
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center mx-auto shadow-md shadow-emerald-600/30">
                 <Recycle className="w-7 h-7" />
               </div>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                 Create an Account
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Join the campus second-hand community and start reusing
               </p>
             </div>
 
             {error && (
-              <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{error}</span>
               </div>
@@ -439,7 +439,7 @@ export function Register() {
             <form onSubmit={handleInitiateRegister} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Full Name *
                   </label>
                   <input
@@ -448,11 +448,11 @@ export function Register() {
                     required
                     value={formData.name}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Email Address *
                   </label>
                   <input
@@ -461,14 +461,14 @@ export function Register() {
                     required
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     College / Institution
                   </label>
                   <input
@@ -476,11 +476,11 @@ export function Register() {
                     name="college"
                     readOnly
                     value="Asian School of Business"
-                    className="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-700 font-medium cursor-not-allowed select-none focus:outline-none"
+                    className="w-full px-3.5 py-2 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-700 dark:text-slate-300 font-medium cursor-not-allowed select-none focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Student ID / Roll No
                   </label>
                   <input
@@ -488,21 +488,21 @@ export function Register() {
                     name="studentId"
                     value={formData.studentId}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Department / Course *
                   </label>
                   <select
                     name="department"
                     value={formData.department}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800 dark:text-white outline-none"
                   >
                     {COLLEGE_DEPARTMENTS.map((dept) => (
                       <option key={dept.value} value={dept.value}>
@@ -512,14 +512,14 @@ export function Register() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Current Year
                   </label>
                   <select
                     name="year"
                     value={formData.year}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
                   >
                     <option value="1st Year">1st Year</option>
                     <option value="2nd Year">2nd Year</option>
@@ -532,7 +532,7 @@ export function Register() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Password (min 6 chars) *
                   </label>
                   <input
@@ -542,11 +542,11 @@ export function Register() {
                     minLength={6}
                     value={formData.password}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                     Confirm Password *
                   </label>
                   <input
@@ -555,13 +555,13 @@ export function Register() {
                     required
                     value={formData.confirmPassword}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50 border border-amber-200/80 rounded-xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900">
-                <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5 sm:mt-0" />
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5 sm:mt-0" />
                 <span>
                   <strong>Note:</strong> A 6-digit verification code will be sent to your email. Please <strong>check your spam folder in email</strong> to see the verification code if it doesn't appear in your primary inbox.
                 </span>
@@ -583,9 +583,9 @@ export function Register() {
               </button>
             </form>
 
-            <p className="text-center text-xs text-slate-500">
+            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
               Already have an account?{" "}
-              <Link to="/login" className="font-bold text-emerald-600 hover:underline">
+              <Link to="/login" className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
                 Log In
               </Link>
             </p>
@@ -594,36 +594,36 @@ export function Register() {
           /* STEP 2: VERIFICATION CODE ENTRY */
           <div className="space-y-6">
             <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto shadow-sm">
                 <Mail className="w-7 h-7" />
               </div>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                 Verify Your Email
               </h2>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                 We've dispatched a 6-digit verification code to:
               </p>
-              <div className="inline-block bg-slate-100 text-slate-800 font-bold px-3 py-1 rounded-lg text-xs break-all border border-slate-200">
+              <div className="inline-block bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold px-3 py-1 rounded-lg text-xs break-all border border-slate-200 dark:border-slate-700">
                 {formData.email}
               </div>
             </div>
 
             {info && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{info}</span>
               </div>
             )}
 
-            <div className="p-3 bg-amber-50 border border-amber-200/80 rounded-xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900">
-              <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5 sm:mt-0" />
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5 sm:mt-0" />
               <span>
                 <strong>Note:</strong> Please <strong>check your spam folder in email</strong> to see the verification code if you don't see it in your inbox.
               </span>
             </div>
 
             {error && (
-              <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{error}</span>
               </div>
@@ -631,7 +631,7 @@ export function Register() {
 
             <form onSubmit={handleVerifyAndComplete} className="space-y-5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2 text-center">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 text-center">
                   6-Digit Verification Code *
                 </label>
                 <input
@@ -642,9 +642,9 @@ export function Register() {
                   value={verificationCode}
                   onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, ""))}
                   placeholder="••••••"
-                  className="w-full text-center text-3xl font-mono font-black tracking-[0.4em] py-3 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  className="w-full text-center text-3xl font-mono font-black tracking-[0.4em] py-3 bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
                 />
-                <p className="text-[11px] text-slate-500 text-center mt-2 font-medium">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center mt-2 font-medium">
                   Can't find the email? Please <strong>check your spam folder in email</strong>. Code expires in 10 minutes.
                 </p>
               </div>
@@ -665,7 +665,7 @@ export function Register() {
               </button>
             </form>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -673,13 +673,13 @@ export function Register() {
                   setError("");
                   setInfo("");
                 }}
-                className="text-slate-500 hover:text-slate-800 font-semibold"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-semibold"
               >
                 ← Edit Registration Details
               </button>
 
               {resendCooldown > 0 ? (
-                <span className="text-slate-400 font-medium">
+                <span className="text-slate-400 dark:text-slate-500 font-medium">
                   Resend code in {resendCooldown}s
                 </span>
               ) : (
@@ -687,7 +687,7 @@ export function Register() {
                   type="button"
                   onClick={handleResendCode}
                   disabled={sendingCode}
-                  className="font-bold text-emerald-600 hover:underline"
+                  className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
                 >
                   {sendingCode ? "Sending..." : "Resend Verification Code"}
                 </button>
@@ -712,13 +712,13 @@ export function ForgotPassword() {
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center py-12 px-4">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-8 shadow-xl space-y-4">
-        <h2 className="text-xl font-bold text-slate-900 text-center">Reset Password</h2>
-        <p className="text-xs text-slate-500 text-center">
+      <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xl space-y-4">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white text-center">Reset Password</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
           Enter your registered email address to receive a secure reset link.
         </p>
         {msg ? (
-          <div className="p-4 bg-emerald-50 text-emerald-800 rounded-2xl text-xs font-semibold text-center">
+          <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-2xl text-xs font-semibold text-center">
             {msg}
           </div>
         ) : (
@@ -729,18 +729,18 @@ export function ForgotPassword() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button
               type="submit"
-              className="w-full py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl"
+              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition"
             >
               Send Reset Link
             </button>
           </form>
         )}
         <div className="text-center pt-2">
-          <Link to="/login" className="text-xs text-emerald-600 font-bold hover:underline">
+          <Link to="/login" className="text-xs text-emerald-600 dark:text-emerald-400 font-bold hover:underline">
             ← Back to Login
           </Link>
         </div>

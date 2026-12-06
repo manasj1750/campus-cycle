@@ -28,7 +28,7 @@ export default function SearchBar({
   return (
     <form
       onSubmit={handleSearch}
-      className="w-full bg-white rounded-2xl shadow-lg shadow-slate-200/50 border border-slate-200 p-1.5 sm:p-2 flex flex-col sm:flex-row items-center gap-2"
+      className="w-full bg-white dark:bg-slate-900 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-black/30 border border-slate-200 dark:border-slate-800 p-1.5 sm:p-2 flex flex-col sm:flex-row items-center gap-2"
     >
       {/* Search Input */}
       <div className="relative flex-1 w-full flex items-center">
@@ -38,13 +38,13 @@ export default function SearchBar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="w-full pl-11 pr-9 py-2.5 sm:py-3 bg-transparent text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:outline-none"
+          className="w-full pl-11 pr-9 py-2.5 sm:py-3 bg-transparent text-sm sm:text-base text-slate-800 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery("")}
-            className="p-1 text-slate-400 hover:text-slate-600 mr-2"
+            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 mr-2"
           >
             <X className="w-4 h-4" />
           </button>
@@ -52,11 +52,11 @@ export default function SearchBar({
       </div>
 
       {/* Category selector */}
-      <div className="w-full sm:w-48 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-2">
+      <div className="w-full sm:w-48 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-800 pt-2 sm:pt-0 sm:pl-2">
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="w-full py-2.5 px-3 bg-transparent text-xs sm:text-sm text-slate-700 font-medium focus:outline-none cursor-pointer"
+          className="w-full py-2.5 px-3 bg-transparent dark:bg-slate-900 text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-medium focus:outline-none cursor-pointer"
         >
           <option value="All">All Categories</option>
           {categories.map((c) => (
