@@ -20,7 +20,7 @@ export function Login({ defaultAdmin = false }) {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const { login, isAuthenticated, isAdmin } = useAuth();
+  const { login, isAuthenticated, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -30,12 +30,16 @@ export function Login({ defaultAdmin = false }) {
     }
   }, [isAdminParam]);
 
-  // If already logged in as admin and on admin login page, redirect to /admin
+  // If already logged in, redirect away from login page automatically
   useEffect(() => {
-    if (isAuthenticated && isAdmin && portalMode === "admin") {
-      navigate("/admin");
+    if (!loading && isAuthenticated) {
+      if (isAdmin) {
+        navigate("/admin", { replace: true });
+      } else {
+        navigate(location.state?.from || "/", { replace: true });
+      }
     }
-  }, [isAuthenticated, isAdmin, portalMode, navigate]);
+  }, [loading, isAuthenticated, isAdmin, navigate, location.state]);
 
   // Display info message from navigation state if redirected (e.g. account deletion)
   useEffect(() => {
@@ -55,19 +59,19 @@ export function Login({ defaultAdmin = false }) {
 
       if (portalMode === "admin") {
         if (userRole === "ADMIN") {
-          navigate("/admin");
+          navigate("/admin", { replace: true });
         } else {
           setInfo("Logged in as student account. Redirecting to your student dashboard...");
           setTimeout(() => {
-            navigate(location.state?.from || "/dashboard");
+            navigate(location.state?.from || "/dashboard", { replace: true });
           }, 1200);
         }
       } else {
         if (userRole === "ADMIN") {
-          // If admin logged in via student form, take them to admin or dashboard
-          navigate("/admin");
+          // If admin logged in via student form, take them to admin
+          navigate("/admin", { replace: true });
         } else {
-          navigate(location.state?.from || "/dashboard");
+          navigate(location.state?.from || "/dashboard", { replace: true });
         }
       }
     } catch (err) {
@@ -76,6 +80,14 @@ export function Login({ defaultAdmin = false }) {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
@@ -292,8 +304,14 @@ export function Register() {
   const [sendingCode, setSendingCode] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  const { register } = useAuth();
+  const { register, isAuthenticated, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      navigate(isAdmin ? "/admin" : "/", { replace: true });
+    }
+  }, [loading, isAuthenticated, isAdmin, navigate]);
 
   useEffect(() => {
     let timer;
@@ -410,6 +428,14 @@ export function Register() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -704,11 +730,27 @@ export function Register() {
 export function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
+  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      navigate(isAdmin ? "/admin" : "/", { replace: true });
+    }
+  }, [loading, isAuthenticated, isAdmin, navigate]);
 
   const handleForgot = (e) => {
     e.preventDefault();
     setMsg("If your email address is registered, password reset instructions have been dispatched.");
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center py-12 px-4">
