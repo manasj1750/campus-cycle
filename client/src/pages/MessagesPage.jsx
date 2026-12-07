@@ -12,7 +12,8 @@ import {
   ArrowLeft,
   RefreshCw,
   Sparkles,
-  AlertCircle
+  AlertCircle,
+  ShieldCheck
 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -269,8 +270,12 @@ export default function MessagesPage() {
         });
       }
 
-      setConversations((prev) =>
-        prev.map((c) =>
+      setConversations((prev) => {
+        if (!prev.some((c) => c._id === data.conversationId)) {
+          setTimeout(() => fetchConversations(false), 0);
+          return prev;
+        }
+        return prev.map((c) =>
           c._id === data.conversationId
             ? {
                 ...c,
@@ -285,15 +290,15 @@ export default function MessagesPage() {
                 }
               }
             : c
-        )
-      );
+        );
+      });
     };
 
     socket.on("new_message", handleIncoming);
     return () => {
       socket.off("new_message", handleIncoming);
     };
-  }, [socket, playNotificationChime]);
+  }, [socket, playNotificationChime, fetchConversations]);
 
   // Handle Send Message with Instant Optimistic UI
   const handleSendMessage = async (e) => {
@@ -370,6 +375,27 @@ export default function MessagesPage() {
     return convo.participants.find((p) => String(p._id || p) !== String(user?._id));
   };
 
+  const getThreadDisplay = (convo) => {
+    const other = getOtherParticipant(convo);
+    const official = Boolean(convo?.isOfficial || (!convo?.product && other?.role === "ADMIN"));
+    const maskAsCampusCycle = official && other?.role === "ADMIN" && user?.role !== "ADMIN";
+
+    return {
+      other,
+      official,
+      maskAsCampusCycle,
+      displayName: maskAsCampusCycle ? "CampusCycle" : (other?.name || "Campus Peer"),
+      sidebarTopic: official
+        ? (maskAsCampusCycle ? "Official CampusCycle Message" : "Official CampusCycle Thread")
+        : (convo?.product?.title || "Item Listing"),
+      headerSubtitle: maskAsCampusCycle
+        ? "CampusCycle Administration • Official Notice"
+        : official
+          ? "Official CampusCycle Thread"
+          : [other?.department, other?.college].filter(Boolean).join(" • ")
+    };
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-8 w-full max-w-full overflow-x-hidden">
       
@@ -439,7 +465,8 @@ export default function MessagesPage() {
               </div>
             ) : (
               conversations.map((convo) => {
-                const other = getOtherParticipant(convo);
+                const meta = getThreadDisplay(convo);
+                const other = meta.other;
                 const isSelected = activeConvo?._id === convo._id;
                 const hasUnread = Boolean(convo.unreadCount && convo.unreadCount > 0);
 
@@ -461,7 +488,11 @@ export default function MessagesPage() {
                       <div className="absolute left-0 top-2 bottom-2 w-1 bg-emerald-500 rounded-r-full"></div>
                     )}
 
-                    {other?.profilePhoto ? (
+                    {meta.maskAsCampusCycle ? (
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs ring-2 ring-emerald-500/25">
+                        <ShieldCheck className="w-5 h-5" />
+                      </div>
+                    ) : other?.profilePhoto ? (
                       <img
                         src={other.profilePhoto}
                         alt={other.name}
@@ -475,9 +506,16 @@ export default function MessagesPage() {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-baseline mb-0.5">
-                        <p className={`text-xs truncate ${hasUnread ? "font-black text-slate-900 dark:text-white" : "font-bold text-slate-800 dark:text-slate-200"}`}>
-                          {other?.name || "Campus Peer"}
-                        </p>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className={`text-xs truncate ${hasUnread ? "font-black text-slate-900 dark:text-white" : "font-bold text-slate-800 dark:text-slate-200"}`}>
+                            {meta.displayName}
+                          </p>
+                          {meta.official && (
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 text-[9px] font-extrabold uppercase tracking-wider flex-shrink-0">
+                              Official
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[10px] text-slate-400 flex-shrink-0 ml-1">
                           {convo.lastMessage?.createdAt
                             ? new Date(convo.lastMessage.createdAt).toLocaleTimeString([], {
@@ -489,7 +527,7 @@ export default function MessagesPage() {
                       </div>
 
                       <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 truncate">
-                        {convo.product?.title || "Item Listing"}
+                        {meta.sidebarTopic}
                       </p>
 
                       <div className="flex items-center justify-between gap-1 mt-0.5">
@@ -516,7 +554,10 @@ export default function MessagesPage() {
             activeConvo ? "flex" : "hidden md:flex"
           }`}
         >
-          {activeConvo ? (
+          {activeConvo ? (() => {
+            const activeMeta = getThreadDisplay(activeConvo);
+            const activeOther = activeMeta.other;
+            return (
             <>
               {/* Active Header with Product summary */}
               <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-4">
@@ -532,36 +573,42 @@ export default function MessagesPage() {
                     <ArrowLeft className="w-5 h-5" />
                   </button>
 
-                  {getOtherParticipant(activeConvo)?.profilePhoto ? (
+                  {activeMeta.maskAsCampusCycle ? (
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs ring-2 ring-emerald-500/25">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                  ) : activeOther?.profilePhoto ? (
                     <img
-                      src={getOtherParticipant(activeConvo).profilePhoto}
-                      alt={getOtherParticipant(activeConvo).name}
+                      src={activeOther.profilePhoto}
+                      alt={activeOther.name}
                       className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/20"
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center justify-center">
-                      {getOtherParticipant(activeConvo)?.name?.charAt(0) || "U"}
+                      {activeOther?.name?.charAt(0) || "U"}
                     </div>
                   )}
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <h3 className="font-bold text-slate-900 dark:text-white text-sm truncate">
-                        {getOtherParticipant(activeConvo)?.name || "Peer"}
+                        {activeMeta.displayName}
                       </h3>
+                      {activeMeta.official && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 text-[10px] font-extrabold uppercase tracking-wider">
+                          Official
+                        </span>
+                      )}
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Live sync active"></span>
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {getOtherParticipant(activeConvo)?.department}
-                      {getOtherParticipant(activeConvo)?.college
-                        ? ` • ${getOtherParticipant(activeConvo).college}`
-                        : ""}
+                      {activeMeta.headerSubtitle}
                     </p>
                   </div>
                 </div>
 
                 {/* Attached Product Box */}
-                {activeConvo.product && (
+                {activeConvo.product ? (
                   <Link
                     to={`/products/${activeConvo.product._id}`}
                     className="flex items-center gap-1.5 sm:gap-2 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs max-w-[135px] sm:max-w-xs transition-colors flex-shrink-0"
@@ -582,6 +629,11 @@ export default function MessagesPage() {
                     </div>
                     <ExternalLink className="w-3 h-3 text-slate-400 flex-shrink-0 hidden sm:block" />
                   </Link>
+                ) : activeMeta.official && (
+                  <div className="hidden sm:flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-xl text-xs font-bold flex-shrink-0">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>CampusCycle Official</span>
+                  </div>
                 )}
               </div>
 
@@ -603,17 +655,27 @@ export default function MessagesPage() {
                 ) : (
                   messages.map((m) => {
                     const isMe = String(m.sender?._id || m.sender) === String(user?._id);
+                    const isCampusCycleMsg =
+                      !isMe && activeMeta.official && (m.sender?.role === "ADMIN" || activeMeta.maskAsCampusCycle);
 
                     return (
                       <div
                         key={m._id}
                         className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
                       >
+                        {isCampusCycleMsg && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 mb-1 px-1">
+                            <ShieldCheck className="w-3 h-3" />
+                            CampusCycle
+                          </span>
+                        )}
                         <div
-                          className={`max-w-md px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-xs transition-all ${
+                          className={`max-w-md px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-xs transition-all whitespace-pre-wrap break-words ${
                             isMe
                               ? "bg-emerald-600 text-white rounded-br-xs"
-                              : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-xs"
+                              : isCampusCycleMsg
+                                ? "bg-emerald-50/90 dark:bg-emerald-950/50 text-slate-900 dark:text-slate-100 border border-emerald-200 dark:border-emerald-800/80 rounded-bl-xs"
+                                : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-xs"
                           }`}
                         >
                           {m.text}
@@ -673,7 +735,8 @@ export default function MessagesPage() {
                 </button>
               </form>
             </>
-          ) : (
+            );
+          })() : (
             <div className="h-full flex flex-col items-center justify-center p-8 text-slate-400 text-sm">
               <MessageCircle className="w-12 h-12 mb-3 text-slate-300 dark:text-slate-700" />
               <p className="font-semibold text-slate-700 dark:text-slate-300">No Conversation Selected</p>

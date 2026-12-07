@@ -74,7 +74,7 @@ export const getConversations = async (req, res, next) => {
     const conversations = await Conversation.find({
       participants: req.user._id
     })
-      .populate("participants", "name email profilePhoto college department")
+      .populate("participants", "name email profilePhoto college department role")
       .populate("product", "title price originalPrice primaryImage images status seller")
       .populate("lastMessage.sender", "name")
       .sort({ updatedAt: -1 })
@@ -189,7 +189,7 @@ export const getMessages = async (req, res, next) => {
     }
 
     const messages = await Message.find({ conversation: conversationId })
-      .populate("sender", "name profilePhoto")
+      .populate("sender", "name profilePhoto role")
       .sort({ createdAt: 1 });
 
     res.json({
@@ -346,14 +346,14 @@ export const sendMessage = async (req, res, next) => {
     const io = req.app.get("io");
     if (io) {
       io.to(String(recipientId)).emit("new_message", {
-        message: await message.populate("sender", "name profilePhoto"),
+        message: await message.populate("sender", "name profilePhoto role"),
         conversationId: convo._id
       });
     }
 
     res.status(201).json({
       success: true,
-      message: await message.populate("sender", "name profilePhoto"),
+      message: await message.populate("sender", "name profilePhoto role"),
       conversation: convo
     });
   } catch (error) {

@@ -4,6 +4,8 @@ import { Product } from "../models/Product.js";
 import { Transaction } from "../models/Transaction.js";
 import { Report } from "../models/Report.js";
 import { Notification } from "../models/Notification.js";
+import { Conversation } from "../models/Conversation.js";
+import { Message } from "../models/Message.js";
 import { AdminAction } from "../models/ExtraModels.js";
 import { classifyProduct } from "../utils/categoryClassifier.js";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
@@ -12,6 +14,7 @@ import {
   formatProduct,
   formatReport,
   formatNotification,
+  formatMessage,
   isUUID
 } from "../config/supabaseAdapter.js";
 
@@ -964,6 +967,302 @@ export const autoCategorizeAllProducts = async (req, res, next) => {
       totalScanned: products.length,
       updatedCount,
       reclassifiedItems
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const findOrCreateSupabaseOfficialConvo = async (adminId, targetUserId, previewText) => {
+  const { data: userParts } = await supabase
+    .from("conversation_participants")
+    .select("conversation_id")
+    .eq("user_id", targetUserId);
+
+  const candidateIds = (userParts || []).map((p) => p.conversation_id).filter(Boolean);
+
+  if (candidateIds.length > 0) {
+    const { data: productlessConvos } = await supabase
+      .from("conversations")
+      .select("id")
+      .in("id", candidateIds)
+      .is("product_id", null)
+      .order("updated_at", { ascending: false });
+
+    const officialIds = (productlessConvos || []).map((c) => c.id);
+    if (officialIds.length > 0) {
+      const { data: adminMatch } = await supabase
+        .from("conversation_participants")
+        .select("conversation_id")
+        .in("conversation_id", officialIds)
+        .eq("user_id", adminId)
+        .limit(1);
+
+      if (adminMatch && adminMatch.length > 0) {
+        return adminMatch[0].conversation_id;
+      }
+    }
+  }
+
+  const { data: newConvo, error: convoErr } = await supabase
+    .from("conversations")
+    .insert({
+      product_id: null,
+      last_message_text: previewText,
+      last_message_sender_id: adminId
+    })
+    .select("id")
+    .single();
+
+  if (convoErr || !newConvo) {
+    throw new Error(convoErr?.message || "Failed to initialize CampusCycle conversation.");
+  }
+
+  const { error: partErr } = await supabase.from("conversation_participants").insert([
+    { conversation_id: newConvo.id, user_id: adminId },
+    { conversation_id: newConvo.id, user_id: targetUserId }
+  ]);
+
+  if (partErr) throw new Error(partErr.message);
+
+  return newConvo.id;
+};
+
+const deliverOfficialSupabaseMessage = async ({
+  adminId,
+  targetUserId,
+  fullText,
+  notifTitle,
+  notifBody,
+  io
+}) => {
+  const convoId = await findOrCreateSupabaseOfficialConvo(adminId, targetUserId, fullText);
+
+  const { data: newMsg, error: msgErr } = await supabase
+    .from("messages")
+    .insert({
+      conversation_id: convoId,
+      sender_id: adminId,
+      receiver_id: targetUserId,
+      text: fullText
+    })
+    .select("*, sender:users(*)")
+    .single();
+
+  if (msgErr) throw new Error(msgErr.message);
+
+  await supabase
+    .from("conversations")
+    .update({
+      last_message_text: fullText,
+      last_message_sender_id: adminId,
+      last_message_at: new Date(),
+      updated_at: new Date()
+    })
+    .eq("id", convoId);
+
+  await supabase.from("notifications").insert({
+    recipient_id: targetUserId,
+    sender_id: null,
+    type: "SYSTEM",
+    title: notifTitle,
+    message: notifBody,
+    link: `/messages?conversation=${convoId}`
+  });
+
+  if (io) {
+    io.to(String(targetUserId)).emit("new_message", {
+      message: formatMessage(newMsg),
+      conversationId: convoId
+    });
+  }
+
+  return convoId;
+};
+
+const deliverOfficialMongoMessage = async ({
+  adminId,
+  targetUserId,
+  fullText,
+  notifTitle,
+  notifBody,
+  io
+}) => {
+  let convo = await Conversation.findOne({
+    participants: { $all: [adminId, targetUserId] },
+    product: null,
+    isOfficial: true
+  });
+
+  if (!convo) {
+    convo = await Conversation.create({
+      participants: [adminId, targetUserId],
+      product: null,
+      isOfficial: true
+    });
+  }
+
+  const message = await Message.create({
+    conversation: convo._id,
+    sender: adminId,
+    receiver: targetUserId,
+    text: fullText
+  });
+
+  convo.lastMessage = {
+    text: fullText,
+    sender: adminId,
+    createdAt: new Date()
+  };
+  convo.updatedAt = new Date();
+  await convo.save();
+
+  await Notification.create({
+    recipient: targetUserId,
+    type: "SYSTEM",
+    title: notifTitle,
+    message: notifBody,
+    link: `/messages?conversation=${convo._id}`
+  });
+
+  if (io) {
+    io.to(String(targetUserId)).emit("new_message", {
+      message: await message.populate("sender", "name profilePhoto role"),
+      conversationId: convo._id
+    });
+  }
+
+  return convo._id;
+};
+
+// @desc    Admin: Send an official CampusCycle message to a user or broadcast group
+// @route   POST /api/admin/messages
+export const sendMessageToUsers = async (req, res, next) => {
+  try {
+    const { recipientId, audience = "SINGLE", subject = "", text } = req.body;
+
+    if (!text || !text.trim()) {
+      return res.status(400).json({ success: false, message: "Message content cannot be empty." });
+    }
+
+    const cleanSubject = String(subject || "").trim();
+    const cleanBody = text.trim();
+    const fullText = cleanSubject ? `${cleanSubject}\n\n${cleanBody}` : cleanBody;
+    const notifTitle = cleanSubject ? `CampusCycle: ${cleanSubject}` : "Message from CampusCycle";
+    const notifBody = cleanBody.length > 140 ? `${cleanBody.slice(0, 137)}...` : cleanBody;
+    const adminId = String(req.user._id || req.user.id);
+    const io = req.app.get("io");
+
+    let recipients = [];
+
+    if (isSupabaseConfigured && isUUID(adminId)) {
+      if (audience === "SINGLE") {
+        if (!isUUID(recipientId)) {
+          return res.status(400).json({ success: false, message: "Please select a valid user recipient." });
+        }
+        const { data: targetUser } = await supabase
+          .from("users")
+          .select("id, name, role, year")
+          .eq("id", recipientId)
+          .maybeSingle();
+
+        if (!targetUser) {
+          return res.status(404).json({ success: false, message: "Recipient user not found." });
+        }
+        if (targetUser.role === "ADMIN") {
+          return res.status(400).json({ success: false, message: "Cannot send official notices to admin accounts." });
+        }
+        recipients = [targetUser];
+      } else {
+        const { data: allUsers, error } = await supabase
+          .from("users")
+          .select("id, name, role, year")
+          .neq("role", "ADMIN");
+
+        if (error) throw new Error(error.message);
+
+        recipients = (allUsers || []).filter((u) => {
+          const staff = String(u.year || "").startsWith("Staff");
+          if (audience === "STAFF") return staff;
+          if (audience === "STUDENTS") return !staff;
+          return true;
+        });
+      }
+
+      if (recipients.length === 0) {
+        return res.status(400).json({ success: false, message: "No matching user accounts found." });
+      }
+
+      let sentCount = 0;
+      for (const r of recipients) {
+        await deliverOfficialSupabaseMessage({
+          adminId,
+          targetUserId: r.id,
+          fullText,
+          notifTitle,
+          notifBody,
+          io
+        });
+        sentCount++;
+      }
+
+      return res.status(201).json({
+        success: true,
+        sentCount,
+        message:
+          audience === "SINGLE"
+            ? `Message sent as CampusCycle to ${recipients[0].name}.`
+            : `Message sent as CampusCycle to ${sentCount} user${sentCount === 1 ? "" : "s"}.`
+      });
+    }
+
+    // Fallback to MongoDB
+    if (audience === "SINGLE") {
+      if (!recipientId) {
+        return res.status(400).json({ success: false, message: "Please select a valid user recipient." });
+      }
+      const targetUser = await User.findById(recipientId).select("name role year");
+      if (!targetUser) {
+        return res.status(404).json({ success: false, message: "Recipient user not found." });
+      }
+      if (targetUser.role === "ADMIN") {
+        return res.status(400).json({ success: false, message: "Cannot send official notices to admin accounts." });
+      }
+      recipients = [targetUser];
+    } else {
+      const allUsers = await User.find({ role: { $ne: "ADMIN" } }).select("name role year");
+      recipients = allUsers.filter((u) => {
+        const staff = String(u.year || "").startsWith("Staff");
+        if (audience === "STAFF") return staff;
+        if (audience === "STUDENTS") return !staff;
+        return true;
+      });
+    }
+
+    if (recipients.length === 0) {
+      return res.status(400).json({ success: false, message: "No matching user accounts found." });
+    }
+
+    let sentCount = 0;
+    for (const r of recipients) {
+      await deliverOfficialMongoMessage({
+        adminId: req.user._id,
+        targetUserId: r._id,
+        fullText,
+        notifTitle,
+        notifBody,
+        io
+      });
+      sentCount++;
+    }
+
+    res.status(201).json({
+      success: true,
+      sentCount,
+      message:
+        audience === "SINGLE"
+          ? `Message sent as CampusCycle to ${recipients[0].name}.`
+          : `Message sent as CampusCycle to ${sentCount} user${sentCount === 1 ? "" : "s"}.`
     });
   } catch (error) {
     next(error);

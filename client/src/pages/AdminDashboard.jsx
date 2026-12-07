@@ -20,7 +20,10 @@ import {
   KeyRound,
   Lock,
   Mail,
-  AlertCircle
+  AlertCircle,
+  MessageSquare,
+  Send,
+  ShieldCheck
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -64,6 +67,20 @@ export default function AdminDashboard() {
 
   // Rejection modal
   const [rejectModal, setRejectModal] = useState({ open: false, productId: null, reason: "" });
+
+  // Official CampusCycle Message modal
+  const [msgModal, setMsgModal] = useState({
+    open: false,
+    audience: "SINGLE",
+    recipientId: "",
+    recipientName: "",
+    recipientEmail: "",
+    subject: "",
+    text: "",
+    sending: false,
+    error: ""
+  });
+  const [msgBanner, setMsgBanner] = useState("");
 
   // New Category state
   const [newCat, setNewCat] = useState({ name: "", icon: "Package", description: "", subcategories: "" });
@@ -190,13 +207,18 @@ export default function AdminDashboard() {
   // Modal Escape key accessibility listener
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && rejectModal.open) {
-        setRejectModal({ open: false, productId: null, reason: "" });
+      if (e.key === "Escape") {
+        if (rejectModal.open) {
+          setRejectModal({ open: false, productId: null, reason: "" });
+        }
+        if (msgModal.open && !msgModal.sending) {
+          setMsgModal((prev) => ({ ...prev, open: false, error: "" }));
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [rejectModal.open]);
+  }, [rejectModal.open, msgModal.open, msgModal.sending]);
 
   // Product Actions
   const handleApproveProduct = async (id) => {
@@ -282,6 +304,78 @@ export default function AdminDashboard() {
       fetchStats();
     } catch (err) {
       alert("Failed to delete user");
+    }
+  };
+
+  const openMessageModalForUser = (targetUser) => {
+    setMsgModal({
+      open: true,
+      audience: "SINGLE",
+      recipientId: targetUser._id,
+      recipientName: targetUser.name,
+      recipientEmail: targetUser.email,
+      subject: "",
+      text: "",
+      sending: false,
+      error: ""
+    });
+  };
+
+  const openBroadcastModal = () => {
+    setMsgModal({
+      open: true,
+      audience: "ALL",
+      recipientId: "",
+      recipientName: "",
+      recipientEmail: "",
+      subject: "",
+      text: "",
+      sending: false,
+      error: ""
+    });
+  };
+
+  const handleSendOfficialMessage = async (e) => {
+    e.preventDefault();
+    if (!msgModal.text.trim()) {
+      setMsgModal((prev) => ({ ...prev, error: "Please enter a message to send." }));
+      return;
+    }
+    if (msgModal.audience === "SINGLE" && !msgModal.recipientId) {
+      setMsgModal((prev) => ({ ...prev, error: "Please choose a recipient user." }));
+      return;
+    }
+
+    try {
+      setMsgModal((prev) => ({ ...prev, sending: true, error: "" }));
+      const res = await api.post("/admin/messages", {
+        audience: msgModal.audience,
+        recipientId: msgModal.audience === "SINGLE" ? msgModal.recipientId : undefined,
+        subject: msgModal.subject.trim(),
+        text: msgModal.text.trim()
+      });
+
+      if (res.data?.success) {
+        setMsgModal({
+          open: false,
+          audience: "SINGLE",
+          recipientId: "",
+          recipientName: "",
+          recipientEmail: "",
+          subject: "",
+          text: "",
+          sending: false,
+          error: ""
+        });
+        setMsgBanner(res.data.message || "Official CampusCycle message sent.");
+        setTimeout(() => setMsgBanner(""), 7000);
+      }
+    } catch (err) {
+      setMsgModal((prev) => ({
+        ...prev,
+        sending: false,
+        error: err.response?.data?.message || "Failed to send CampusCycle message."
+      }));
     }
   };
 
@@ -703,34 +797,62 @@ export default function AdminDashboard() {
           tabIndex={0}
           className="space-y-6 focus-visible:outline-none"
         >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              fetchUsers();
-            }}
-            role="search"
-            aria-label="Student accounts search"
-            className="flex items-center gap-2 max-w-md"
-          >
-            <label htmlFor="adminUserSearchInput" className="sr-only">
-              Search students by name, email, or student roll number
-            </label>
-            <input
-              id="adminUserSearchInput"
-              type="text"
-              value={userSearch}
-              onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Search students by name, email, roll no..."
-              className="w-full px-4 py-2.5 min-h-[44px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs sm:text-sm focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Search student accounts"
-              className="px-4 py-2.5 min-h-[44px] bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none"
+          {msgBanner && (
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                <span>{msgBanner}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMsgBanner("")}
+                className="text-emerald-700 dark:text-emerald-300 hover:opacity-70"
+                aria-label="Dismiss notification"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                fetchUsers();
+              }}
+              role="search"
+              aria-label="Student accounts search"
+              className="flex items-center gap-2 max-w-md w-full"
             >
-              Search
+              <label htmlFor="adminUserSearchInput" className="sr-only">
+                Search students by name, email, or student roll number
+              </label>
+              <input
+                id="adminUserSearchInput"
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search users by name, email, roll no..."
+                className="w-full px-4 py-2.5 min-h-[44px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs sm:text-sm focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Search user accounts"
+                className="px-4 py-2.5 min-h-[44px] bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none"
+              >
+                Search
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={openBroadcastModal}
+              className="px-4 py-2.5 min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+            >
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Message Users as CampusCycle</span>
             </button>
-          </form>
+          </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800">
             {users.map((u) => (
@@ -763,7 +885,17 @@ export default function AdminDashboard() {
                 </div>
 
                 {u.role !== "ADMIN" && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openMessageModalForUser(u)}
+                      aria-label={`Send CampusCycle message to ${u.name}`}
+                      className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold border bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Message</span>
+                    </button>
+
                     <button
                       onClick={() => handleToggleSuspendUser(u._id)}
                       aria-label={u.isSuspended ? `Unsuspend student account for ${u.name}` : `Suspend student account for ${u.name}`}
@@ -1084,6 +1216,157 @@ export default function AdminDashboard() {
                   className="px-4 py-2 min-h-[40px] bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-xs focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none transition"
                 >
                   Confirm Rejection
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Official CampusCycle Message Modal */}
+      {msgModal.open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="officialMsgModalTitle"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sender: CampusCycle (Official)</span>
+                </div>
+                <h3 id="officialMsgModalTitle" className="font-bold text-slate-900 dark:text-white text-base">
+                  Send Message to {msgModal.audience === "SINGLE" && msgModal.recipientName ? msgModal.recipientName : "Users"}
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Delivered to user chat inbox & notifications under the official <strong>CampusCycle</strong> name.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={msgModal.sending}
+                onClick={() => setMsgModal((prev) => ({ ...prev, open: false, error: "" }))}
+                aria-label="Close message dialog"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-xl focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {msgModal.error && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{msgModal.error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSendOfficialMessage} className="space-y-4">
+              <div>
+                <label htmlFor="adminMsgAudience" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Recipient Group
+                </label>
+                <select
+                  id="adminMsgAudience"
+                  value={msgModal.audience}
+                  onChange={(e) => {
+                    const nextAudience = e.target.value;
+                    setMsgModal((prev) => ({
+                      ...prev,
+                      audience: nextAudience,
+                      error: ""
+                    }));
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs font-semibold focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                >
+                  <option value="SINGLE">Single User</option>
+                  <option value="ALL">All Campus Users (Students & Staff)</option>
+                  <option value="STUDENTS">All Students Only</option>
+                  <option value="STAFF">All Staff / Faculty Only</option>
+                </select>
+              </div>
+
+              {msgModal.audience === "SINGLE" && (
+                <div>
+                  <label htmlFor="adminMsgRecipient" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    Select User
+                  </label>
+                  <select
+                    id="adminMsgRecipient"
+                    required
+                    value={msgModal.recipientId}
+                    onChange={(e) => {
+                      const chosen = users.find((u) => u._id === e.target.value);
+                      setMsgModal((prev) => ({
+                        ...prev,
+                        recipientId: e.target.value,
+                        recipientName: chosen?.name || "",
+                        recipientEmail: chosen?.email || "",
+                        error: ""
+                      }));
+                    }}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs font-medium focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                  >
+                    <option value="">-- Choose a user --</option>
+                    {users
+                      .filter((u) => u.role !== "ADMIN")
+                      .map((u) => (
+                        <option key={u._id} value={u._id}>
+                          {u.name} ({u.email}){u.isStaff || String(u.year || "").startsWith("Staff") ? " — Staff" : ""}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="adminMsgSubject" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Subject (Optional)
+                </label>
+                <input
+                  id="adminMsgSubject"
+                  type="text"
+                  maxLength={100}
+                  value={msgModal.subject}
+                  onChange={(e) => setMsgModal((prev) => ({ ...prev, subject: e.target.value }))}
+                  placeholder="e.g. Listing Verification Update or Campus Announcement"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="adminMsgBody" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Message Content
+                </label>
+                <textarea
+                  id="adminMsgBody"
+                  rows="4"
+                  required
+                  value={msgModal.text}
+                  onChange={(e) => setMsgModal((prev) => ({ ...prev, text: e.target.value }))}
+                  placeholder="Write your official message to send as CampusCycle..."
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={msgModal.sending}
+                  onClick={() => setMsgModal((prev) => ({ ...prev, open: false, error: "" }))}
+                  className="px-4 py-2.5 min-h-[40px] border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={msgModal.sending}
+                  className="px-5 py-2.5 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition active:scale-95"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{msgModal.sending ? "Sending..." : "Send as CampusCycle"}</span>
                 </button>
               </div>
             </form>

@@ -83,12 +83,16 @@ export const formatConversation = (c) => {
   if (!c) return null;
   const productObj = c.product ? formatProduct(c.product) : null;
   const participants = Array.isArray(c.participants) ? c.participants.map(formatUser) : [];
+  const isOfficial = Boolean(
+    c.isOfficial || (!productObj && !c.product_id && participants.some((p) => p?.role === "ADMIN"))
+  );
 
   return {
     _id: c.id,
     id: c.id,
     product: productObj || c.product_id,
     participants,
+    isOfficial,
     lastMessage: {
       text: c.last_message_text || "",
       sender: c.last_message_sender_id,

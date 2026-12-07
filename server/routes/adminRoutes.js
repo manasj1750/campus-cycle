@@ -11,7 +11,8 @@ import {
   getAdminReports,
   updateReportStatus,
   updateAdminCredentials,
-  autoCategorizeAllProducts
+  autoCategorizeAllProducts,
+  sendMessageToUsers
 } from "../controllers/adminController.js";
 import { deleteProduct } from "../controllers/productController.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
@@ -22,6 +23,7 @@ router.use(protect, adminOnly);
 
 router.get("/stats", getAdminStats);
 router.get("/users", getAdminUsers);
+router.post("/messages", sendMessageToUsers);
 router.patch("/users/:id/suspend", toggleSuspendUser);
 router.delete("/users/:id", deleteUser);
 
