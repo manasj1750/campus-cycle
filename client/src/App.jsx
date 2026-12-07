@@ -17,7 +17,7 @@ import Home from "./pages/Home";
 import Marketplace from "./pages/Marketplace";
 import ProductDetails from "./pages/ProductDetails";
 import SellProduct from "./pages/SellProduct";
-import { Login, Register, ForgotPassword } from "./pages/AuthPages";
+import { Login, Register, ForgotPassword, ResetPassword } from "./pages/AuthPages";
 import UserDashboard from "./pages/UserDashboard";
 import UserProfile from "./pages/UserProfile";
 import WishlistPage from "./pages/WishlistPage";
@@ -69,7 +69,7 @@ export default function App() {
                     <Route path="/register" element={<Register />} />
                     <Route path="/staff/register" element={<Register defaultType="staff" />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password" element={<Login />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
 
                     {/* Protected Student Routes */}
                     <Route element={<ProtectedRoute />}>

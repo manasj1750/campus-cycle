@@ -1,11 +1,13 @@
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import jwt from "jsonwebtoken";
 import { User } from "../models/User.js";
 import { VerificationCode } from "../models/VerificationCode.js";
 import { generateToken } from "../middleware/authMiddleware.js";
 import { Product } from "../models/Product.js";
 import { Wishlist } from "../models/Wishlist.js";
 import { Review } from "../models/Review.js";
-import { sendVerificationEmail } from "../services/emailService.js";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../services/emailService.js";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 import { formatUser } from "../config/supabaseAdapter.js";
 
@@ -552,26 +554,212 @@ export const updateProfile = async (req, res, next) => {
   }
 };
 
-// @desc    Mock password reset request
+const RESET_JWT_SECRET = process.env.JWT_SECRET || "campuscycle_super_secret_jwt_key_2026";
+const sha256Hex = (val) => crypto.createHash("sha256").update(String(val || "")).digest("hex");
+
+// @desc    Send password reset link and 6-digit code via email
 // @route   POST /api/auth/forgot-password
-export const forgotPassword = async (req, res) => {
-  const { email } = req.body;
-  if (!email) {
-    return res.status(400).json({ success: false, message: "Please provide an email address." });
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, message: "Please provide an email address." });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const emailRegex = /^\S+@\S+\.\S+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: "Please enter a valid email address." });
+    }
+
+    let userRecord = null;
+    if (isSupabaseConfigured) {
+      const { data } = await supabase
+        .from("users")
+        .select("id, name, email, password, is_suspended")
+        .eq("email", cleanEmail)
+        .maybeSingle();
+      if (data) userRecord = { id: data.id, name: data.name, email: data.email, password: data.password, isSuspended: data.is_suspended };
+    }
+
+    if (!userRecord) {
+      try {
+        const mongoUser = await User.findOne({ email: cleanEmail }).select("+password");
+        if (mongoUser) {
+          userRecord = {
+            id: String(mongoUser._id),
+            name: mongoUser.name,
+            email: mongoUser.email,
+            password: mongoUser.password,
+            isSuspended: mongoUser.isSuspended
+          };
+        }
+      } catch (e) {
+        // Ignore if MongoDB offline
+      }
+    }
+
+    if (!userRecord) {
+      return res.json({
+        success: true,
+        message: "If that email exists in our campus records, password reset instructions have been dispatched."
+      });
+    }
+
+    if (userRecord.isSuspended) {
+      return res.status(403).json({
+        success: false,
+        message: "This account is suspended. Please contact CampusCycle administration."
+      });
+    }
+
+    const pwdSig = sha256Hex(userRecord.password).slice(0, 16);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const linkToken = jwt.sign(
+      { purpose: "PASSWORD_RESET_LINK", userId: userRecord.id, email: cleanEmail, pwdSig },
+      RESET_JWT_SECRET,
+      { expiresIn: "15m" }
+    );
+
+    const codeToken = jwt.sign(
+      { purpose: "PASSWORD_RESET_CODE", userId: userRecord.id, email: cleanEmail, codeHash: sha256Hex(code), pwdSig },
+      RESET_JWT_SECRET,
+      { expiresIn: "15m" }
+    );
+
+    const rawOrigin = req.headers.origin || process.env.CLIENT_URL || `${req.protocol}://${req.get("host")}`;
+    const frontendOrigin = String(rawOrigin || "https://campus-cycle-alpha.vercel.app").replace(/\/+$/, "");
+    const resetUrl = `${frontendOrigin}/reset-password?token=${encodeURIComponent(linkToken)}`;
+
+    const emailRes = await sendPasswordResetEmail({
+      to: cleanEmail,
+      name: userRecord.name || "",
+      code,
+      resetUrl
+    });
+
+    if (!emailRes.sent) {
+      return res.status(500).json({
+        success: false,
+        message: emailRes.error || "Unable to dispatch password reset email right now. Please try again later."
+      });
+    }
+
+    res.json({
+      success: true,
+      resetChallenge: codeToken,
+      message: `Password reset link & 6-digit code sent to ${cleanEmail}. Please check your inbox and spam folder.`
+    });
+  } catch (error) {
+    next(error);
   }
-  res.json({
-    success: true,
-    message: "If that email exists in our campus records, a password reset link has been dispatched."
-  });
 };
 
-// @desc    Mock password reset fulfillment
+// @desc    Reset password via signed email link token or 6-digit reset code
 // @route   POST /api/auth/reset-password
-export const resetPassword = async (req, res) => {
-  res.json({
-    success: true,
-    message: "Password has been successfully updated. You may now log in."
-  });
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { token, resetChallenge, code, email, newPassword, confirmPassword } = req.body;
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: "New password must be at least 6 characters long." });
+    }
+
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+      return res.status(400).json({ success: false, message: "Passwords do not match." });
+    }
+
+    let decoded = null;
+    if (token) {
+      try {
+        decoded = jwt.verify(String(token).trim(), RESET_JWT_SECRET);
+      } catch (err) {
+        return res.status(400).json({
+          success: false,
+          message: "This password reset link is invalid or has expired. Please request a new one."
+        });
+      }
+      if (decoded?.purpose !== "PASSWORD_RESET_LINK") {
+        return res.status(400).json({ success: false, message: "Invalid password reset link." });
+      }
+    } else if (resetChallenge && code) {
+      try {
+        decoded = jwt.verify(String(resetChallenge).trim(), RESET_JWT_SECRET);
+      } catch (err) {
+        return res.status(400).json({
+          success: false,
+          message: "Reset session expired. Please request a new reset code."
+        });
+      }
+      if (
+        decoded?.purpose !== "PASSWORD_RESET_CODE" ||
+        (email && decoded.email !== String(email).toLowerCase().trim()) ||
+        sha256Hex(String(code).trim()) !== decoded.codeHash
+      ) {
+        return res.status(400).json({ success: false, message: "Invalid 6-digit reset code." });
+      }
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "A valid reset token or 6-digit reset code is required."
+      });
+    }
+
+    if (isSupabaseConfigured) {
+      const { data: supaUser } = await supabase
+        .from("users")
+        .select("id, password")
+        .eq("email", decoded.email)
+        .maybeSingle();
+
+      if (supaUser) {
+        if (sha256Hex(supaUser.password).slice(0, 16) !== decoded.pwdSig) {
+          return res.status(400).json({
+            success: false,
+            message: "This password reset link or code has already been used. Please request a new one if needed."
+          });
+        }
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+        const { error } = await supabase
+          .from("users")
+          .update({ password: hashedPassword, updated_at: new Date().toISOString() })
+          .eq("id", supaUser.id);
+
+        if (error) throw new Error(error.message);
+
+        return res.json({
+          success: true,
+          message: "Password has been successfully updated. You may now log in."
+        });
+      }
+    }
+
+    const mongoUser = await User.findOne({ email: decoded.email }).select("+password");
+    if (!mongoUser) {
+      return res.status(404).json({ success: false, message: "Account not found." });
+    }
+
+    if (sha256Hex(mongoUser.password).slice(0, 16) !== decoded.pwdSig) {
+      return res.status(400).json({
+        success: false,
+        message: "This password reset link or code has already been used. Please request a new one if needed."
+      });
+    }
+
+    mongoUser.password = newPassword;
+    await mongoUser.save();
+
+    res.json({
+      success: true,
+      message: "Password has been successfully updated. You may now log in."
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 // @desc    Change / edit account password
